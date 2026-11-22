@@ -1,0 +1,43 @@
+import { createRouter, createWebHistory } from 'vue-router'
+
+const routes = [
+  { path: '/login', name: 'login', component: () => import('./views/LoginView.vue'), meta: { guest: true } },
+  { path: '/register', name: 'register', component: () => import('./views/RegisterView.vue'), meta: { guest: true } },
+  { path: '/check-email', name: 'check-email', component: () => import('./views/CheckEmailView.vue'), meta: { guest: true } },
+
+  { path: '/', name: 'projects', component: () => import('./views/ProjectsView.vue'), meta: { roles: ['freelancer', 'employer'] } },
+  { path: '/projects/new', name: 'project-new', component: () => import('./views/ProjectFormView.vue'), meta: { roles: ['employer'] } },
+  { path: '/projects/:id/edit', name: 'project-edit', component: () => import('./views/ProjectFormView.vue'), meta: { roles: ['employer'] } },
+  { path: '/projects/:id', name: 'project', component: () => import('./views/ProjectDetailView.vue'), meta: { roles: ['freelancer', 'employer', 'admin'] } },
+  { path: '/applications', name: 'applications', component: () => import('./views/MyApplicationsView.vue'), meta: { roles: ['freelancer'] } },
+
+  { path: '/admin/users', name: 'admin-users', component: () => import('./views/AdminUsersView.vue'), meta: { roles: ['admin'] } },
+  { path: '/admin/categories', name: 'admin-categories', component: () => import('./views/AdminCategoriesView.vue'), meta: { roles: ['admin'] } },
+  { path: '/admin/projects', name: 'admin-projects', component: () => import('./views/ProjectsView.vue'), meta: { roles: ['admin'] } },
+
+  { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('./views/NotFoundView.vue') },
+]
+
+export function createAppRouter(auth) {
+  const router = createRouter({
+    history: createWebHistory(),
+    routes,
+    scrollBehavior: () => ({ top: 0 }),
+  })
+
+  router.beforeEach(async (to) => {
+    await auth.init()
+
+    if (to.meta.guest) {
+      return auth.isLoggedIn ? auth.homePath() : true
+    }
+    if (to.name === 'not-found') return true
+    if (!auth.isLoggedIn) return { name: 'login', query: { redirect: to.fullPath } }
+
+    const roles = to.meta.roles
+    if (roles && !roles.includes(auth.role)) return auth.homePath()
+    return true
+  })
+
+  return router
+}
