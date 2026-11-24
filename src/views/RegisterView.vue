@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AuthShell from '../components/AuthShell.vue'
+import GoogleButton from '../components/GoogleButton.vue'
 import { useAuth } from '../stores/auth'
 
 const auth = useAuth()
@@ -56,6 +57,10 @@ async function submit() {
       </div>
       <button class="btn btn-primary btn-block" :disabled="busy">{{ busy ? 'Đang tạo tài khoản…' : 'Đăng ký' }}</button>
     </form>
+
+    <div class="divider"><span>hoặc</span></div>
+    <GoogleButton label="Đăng ký bằng Google" @error="(m) => (error = m)" />
+    <p class="hint" style="text-align: center; margin-top: 8px">Bạn sẽ chọn vai trò sau khi đăng nhập Google.</p>
 
     <p class="auth-foot">Đã có tài khoản? <router-link to="/login">Đăng nhập</router-link></p>
   </AuthShell>

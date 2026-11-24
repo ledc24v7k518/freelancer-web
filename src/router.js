@@ -5,6 +5,10 @@ const routes = [
   { path: '/register', name: 'register', component: () => import('./views/RegisterView.vue'), meta: { guest: true } },
   { path: '/check-email', name: 'check-email', component: () => import('./views/CheckEmailView.vue'), meta: { guest: true } },
 
+  // Trang nhận kết quả sau khi quay về từ Google (dùng được cả khi đã hoặc chưa đăng nhập)
+  { path: '/auth/google/callback', name: 'google-callback', component: () => import('./views/GoogleCallbackView.vue'), meta: { bare: true, public: true } },
+  { path: '/account', name: 'account', component: () => import('./views/AccountView.vue'), meta: { roles: ['freelancer', 'employer', 'admin'] } },
+
   { path: '/', name: 'projects', component: () => import('./views/ProjectsView.vue'), meta: { roles: ['freelancer', 'employer'] } },
   { path: '/projects/new', name: 'project-new', component: () => import('./views/ProjectFormView.vue'), meta: { roles: ['employer'] } },
   { path: '/projects/:id/edit', name: 'project-edit', component: () => import('./views/ProjectFormView.vue'), meta: { roles: ['employer'] } },
@@ -28,6 +32,7 @@ export function createAppRouter(auth) {
   router.beforeEach(async (to) => {
     await auth.init()
 
+    if (to.meta.public) return true
     if (to.meta.guest) {
       return auth.isLoggedIn ? auth.homePath() : true
     }

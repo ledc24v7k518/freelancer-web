@@ -40,7 +40,9 @@ Mở http://localhost:5173. Trong `freelancer-api\.env` phải có `FRONTEND_URL
 - `src/views/`: các màn hình; `src/components/`: header, phân trang, nhãn trạng thái, hộp xác nhận.
 - `src/styles/main.css`: bảng màu (nền ngà, chữ đen mực, cam từ logo) và kiểu dáng.
 
-Chưa có: hồ sơ năng lực/doanh nghiệp, đăng nhập Google, ký quỹ, chat, đánh giá (làm ở các tuần sau).
+Tuần 4 thêm: nút "Tiếp tục với Google", màn hình chọn vai trò cho tài khoản Google mới, trang **Tài khoản** (liên kết nhiều Google, gỡ liên kết). Cần cấu hình Google ở API, xem `HUONG-DAN-TUAN4.md`.
+
+Chưa có: hồ sơ năng lực/doanh nghiệp, ký quỹ, chat, đánh giá (làm ở các tuần sau).
 
 ## 6. Lưu Git
 ```powershell

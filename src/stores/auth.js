@@ -32,10 +32,22 @@ export const useAuth = defineStore('auth', {
       }
       this.ready = true
     },
-    async login(email, password) {
-      const data = await api('/api/auth/login', { method: 'POST', body: { email, password } })
+    setSession(data) {
       tokenStore.set(data.token)
       this.user = data.user
+    },
+    async login(email, password) {
+      this.setSession(await api('/api/auth/login', { method: 'POST', body: { email, password } }))
+    },
+    // Đăng nhập Google: lấy địa chỉ Google, đổi mã một lần lấy token, hoàn tất đăng ký (chọn vai trò)
+    async googleUrl() {
+      return (await api('/api/auth/google/url')).url
+    },
+    async googleExchange(code) {
+      this.setSession(await api('/api/auth/google/exchange', { method: 'POST', body: { code } }))
+    },
+    async googleComplete(ticket, role) {
+      this.setSession(await api('/api/auth/google/complete', { method: 'POST', body: { ticket, role } }))
     },
     register(payload) {
       return api('/api/auth/register', { method: 'POST', body: payload })

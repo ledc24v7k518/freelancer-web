@@ -82,6 +82,14 @@ img { max-width: 100%; }
 .btn[disabled] { opacity: .55; cursor: not-allowed; }
 .btn-block { width: 100%; }
 
+/* Nút Google và đường phân cách */
+.btn-google { background: #fff; color: var(--ink); border-color: var(--line-strong); }
+.btn-google:hover { border-color: var(--ink); background: #fff; }
+.divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: .8rem; margin: 18px 0; text-transform: uppercase; letter-spacing: .1em; }
+.divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+a.user-chip { color: #fff; text-decoration: none; padding: 4px 10px; border-radius: 8px; }
+a.user-chip:hover { background: var(--ink-3); text-decoration: none; }
+
 /* Thẻ, form */
 .card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
 .card-pad { padding: 24px; }

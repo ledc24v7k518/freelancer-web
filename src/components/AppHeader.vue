@@ -37,10 +37,10 @@ async function logout() {
       </nav>
 
       <div class="user-box" v-if="auth.user">
-        <div class="user-chip">
+        <router-link to="/account" class="user-chip" title="Tài khoản của tôi">
           <b>{{ auth.user.name }}</b>
           <span>{{ roleLabel[auth.user.role] }}</span>
-        </div>
+        </router-link>
         <button class="btn btn-outline-light" @click="logout">Đăng xuất</button>
       </div>
     </div>

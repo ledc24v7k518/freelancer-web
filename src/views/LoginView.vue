@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AuthShell from '../components/AuthShell.vue'
+import GoogleButton from '../components/GoogleButton.vue'
 import { useAuth } from '../stores/auth'
 import { useToast } from '../stores/toast'
 
@@ -74,6 +75,9 @@ async function resend() {
       </div>
       <button class="btn btn-primary btn-block" :disabled="busy">{{ busy ? 'Đang đăng nhập…' : 'Đăng nhập' }}</button>
     </form>
+
+    <div class="divider"><span>hoặc</span></div>
+    <GoogleButton @error="(m) => (error = m)" />
 
     <p class="auth-foot">Chưa có tài khoản? <router-link to="/register">Đăng ký</router-link></p>
   </AuthShell>
