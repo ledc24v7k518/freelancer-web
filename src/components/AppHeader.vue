@@ -24,10 +24,15 @@ async function logout() {
         <template v-if="auth.isFreelancer">
           <router-link to="/">Việc làm</router-link>
           <router-link to="/applications">Đơn ứng tuyển</router-link>
+          <router-link to="/profile">Hồ sơ của tôi</router-link>
+          <router-link to="/saved">Đã lưu</router-link>
         </template>
         <template v-else-if="auth.isEmployer">
-          <router-link to="/">Dự án của tôi</router-link>
+          <router-link to="/">Dự án</router-link>
           <router-link to="/projects/new">Đăng dự án</router-link>
+          <router-link to="/freelancers">Tìm Freelancer</router-link>
+          <router-link to="/company">Hồ sơ công ty</router-link>
+          <router-link to="/saved">Đã lưu</router-link>
         </template>
         <template v-else-if="auth.isAdmin">
           <router-link to="/admin/users">Người dùng</router-link>

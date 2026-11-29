@@ -29,11 +29,13 @@ export async function api(path, { method = 'GET', body, query } = {}) {
   const headers = { Accept: 'application/json' }
   const token = tokenStore.get()
   if (token) headers.Authorization = `Bearer ${token}`
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  // FormData (tải tệp): để trình duyệt tự đặt Content-Type kèm ranh giới multipart.
+  const isForm = typeof FormData !== 'undefined' && body instanceof FormData
+  if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json'
 
   let res
   try {
-    res = await fetch(url, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined })
+    res = await fetch(url, { method, headers, body: body === undefined ? undefined : isForm ? body : JSON.stringify(body) })
   } catch {
     throw new ApiError('Không kết nối được máy chủ. Hãy kiểm tra API đã chạy chưa (php artisan serve).', 0)
   }
@@ -47,4 +49,12 @@ export async function api(path, { method = 'GET', body, query } = {}) {
     throw new ApiError(data.message || `Có lỗi xảy ra (mã ${res.status})`, res.status, data)
   }
   return data
+}
+
+// Tải một tệp lên (multipart). extra: các trường kèm theo, ví dụ { kind: 'logo' }.
+export function upload(path, file, extra = {}) {
+  const form = new FormData()
+  Object.entries(extra).forEach(([k, v]) => form.append(k, v))
+  form.append('file', file)
+  return api(path, { method: 'POST', body: form })
 }

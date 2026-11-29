@@ -164,7 +164,7 @@ onMounted(load)
           <div v-else class="stack">
             <article v-for="a in applicants" :key="a.id" class="card applicant">
               <div class="top">
-                <div><b>{{ a.freelancer?.name }}</b> <span style="color: var(--muted)">· {{ a.freelancer?.email }}</span></div>
+                <div><router-link :to="`/freelancers/${a.freelancer?.id}`"><b>{{ a.freelancer?.name }}</b></router-link> <span style="color: var(--muted)">· {{ a.freelancer?.email }} · <router-link :to="`/freelancers/${a.freelancer?.id}`">Xem hồ sơ</router-link></span></div>
                 <StatusBadge :status="a.status" kind="application" />
               </div>
               <div class="meta">
@@ -188,7 +188,7 @@ onMounted(load)
         <div v-if="project.agreedPrice !== null" class="side-row"><span>Giá đã chốt</span><b class="price">{{ money(project.agreedPrice) }}</b></div>
         <div class="side-row"><span>Hạn chót</span><b>{{ project.deadline ? dateVN(project.deadline) : 'Không giới hạn' }}</b></div>
         <div v-if="project.category" class="side-row"><span>Danh mục</span><b>{{ project.category.name }}</b></div>
-        <div v-if="project.employer && !isOwner" class="side-row"><span>Doanh nghiệp</span><b>{{ project.employer.name }}</b></div>
+        <div v-if="project.employer && !isOwner" class="side-row"><span>Doanh nghiệp</span><b><router-link :to="`/companies/${project.employer.id}`">{{ project.employer.name }}</router-link></b></div>
         <div class="side-row"><span>Trạng thái</span><StatusBadge :status="project.status" /></div>
       </aside>
     </div>

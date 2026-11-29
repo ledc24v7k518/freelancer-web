@@ -13,6 +13,13 @@ const routes = [
   { path: '/projects/new', name: 'project-new', component: () => import('./views/ProjectFormView.vue'), meta: { roles: ['employer'] } },
   { path: '/projects/:id/edit', name: 'project-edit', component: () => import('./views/ProjectFormView.vue'), meta: { roles: ['employer'] } },
   { path: '/projects/:id', name: 'project', component: () => import('./views/ProjectDetailView.vue'), meta: { roles: ['freelancer', 'employer', 'admin'] } },
+  // Tuần 5: hồ sơ, tìm kiếm, hồ sơ đã lưu
+  { path: '/profile', name: 'profile', component: () => import('./views/ProfileView.vue'), meta: { roles: ['freelancer'] } },
+  { path: '/company', name: 'company', component: () => import('./views/CompanyProfileView.vue'), meta: { roles: ['employer'] } },
+  { path: '/freelancers', name: 'freelancers', component: () => import('./views/FreelancersView.vue'), meta: { roles: ['employer'] } },
+  { path: '/freelancers/:id', name: 'freelancer', component: () => import('./views/FreelancerDetailView.vue'), meta: { roles: ['freelancer', 'employer', 'admin'] } },
+  { path: '/companies/:id', name: 'company-public', component: () => import('./views/CompanyDetailView.vue'), meta: { roles: ['freelancer', 'employer', 'admin'] } },
+  { path: '/saved', name: 'saved', component: () => import('./views/SavedView.vue'), meta: { roles: ['freelancer', 'employer'] } },
   { path: '/applications', name: 'applications', component: () => import('./views/MyApplicationsView.vue'), meta: { roles: ['freelancer'] } },
 
   { path: '/admin/users', name: 'admin-users', component: () => import('./views/AdminUsersView.vue'), meta: { roles: ['admin'] } },
