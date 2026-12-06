@@ -20,6 +20,9 @@ const routes = [
   { path: '/freelancers/:id', name: 'freelancer', component: () => import('./views/FreelancerDetailView.vue'), meta: { roles: ['freelancer', 'employer', 'admin'] } },
   { path: '/companies/:id', name: 'company-public', component: () => import('./views/CompanyDetailView.vue'), meta: { roles: ['freelancer', 'employer', 'admin'] } },
   { path: '/saved', name: 'saved', component: () => import('./views/SavedView.vue'), meta: { roles: ['freelancer', 'employer'] } },
+  // Tuần 6: ví và kết quả thanh toán VNPay
+  { path: '/wallet', name: 'wallet', component: () => import('./views/WalletView.vue'), meta: { roles: ['freelancer', 'employer'] } },
+  { path: '/payment/result', name: 'payment-result', component: () => import('./views/PaymentResultView.vue'), meta: { roles: ['employer'] } },
   { path: '/applications', name: 'applications', component: () => import('./views/MyApplicationsView.vue'), meta: { roles: ['freelancer'] } },
 
   { path: '/admin/users', name: 'admin-users', component: () => import('./views/AdminUsersView.vue'), meta: { roles: ['admin'] } },

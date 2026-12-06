@@ -8,6 +8,7 @@ import { money, dateVN } from '../format'
 import StatusBadge from '../components/StatusBadge.vue'
 import ConfirmModal from '../components/ConfirmModal.vue'
 import Pagination from '../components/Pagination.vue'
+import ProgressSteps from '../components/ProgressSteps.vue'
 
 const auth = useAuth()
 const route = useRoute()
@@ -29,6 +30,10 @@ const formError = ref('')
 
 const id = computed(() => route.params.id)
 const isOwner = computed(() => auth.isEmployer && project.value && project.value.employerId === auth.user.id)
+const isChosen = computed(() => auth.isFreelancer && project.value && project.value.freelancerId === auth.user.id)
+const showEscrow = computed(() => (isOwner.value || isChosen.value)
+  && ['awaiting_deposit', 'in_progress', 'awaiting_confirmation', 'disputed', 'completed', 'cancelled'].includes(project.value?.status)
+  && project.value?.freelancerId)
 const canApply = computed(() => auth.isFreelancer && project.value?.status === 'open' && !project.value.myApplication)
 
 async function load() {
@@ -68,10 +73,35 @@ async function apply() {
   }
 }
 
+// Chuyển sang cổng VNPay: API trả địa chỉ đã ký, trình duyệt rời trang để thanh toán.
+async function payDeposit() {
+  busy.value = true
+  try {
+    const res = await api(`/api/projects/${project.value.id}/payments`, { method: 'POST' })
+    window.location.href = res.paymentUrl
+  } catch (e) {
+    toast.error(e.message)
+    busy.value = false
+  }
+}
+
+const FLOW = {
+  cancel: { path: 'cancel', ok: 'Đã hủy dự án' },
+  submit: { path: 'submit', ok: 'Đã báo hoàn thành, chờ doanh nghiệp xác nhận' },
+  release: { path: 'confirm', ok: 'Đã xác nhận và giải ngân cho Freelancer' },
+}
+
 async function runConfirm() {
   const c = confirm.value
   busy.value = true
   try {
+    if (FLOW[c.kind]) {
+      await api(`/api/projects/${project.value.id}/${FLOW[c.kind].path}`, { method: 'PATCH' })
+      toast.success(FLOW[c.kind].ok)
+      confirm.value = null
+      await load()
+      return
+    }
     if (c.kind === 'close') await api(`/api/projects/${project.value.id}/close`, { method: 'PATCH' })
     else await api(`/api/applications/${c.app.id}/${c.kind}`, { method: 'PATCH' })
     toast.success(c.kind === 'accept' ? 'Đã chấp nhận ứng viên' : c.kind === 'reject' ? 'Đã từ chối ứng viên' : 'Đã đóng dự án')
@@ -88,6 +118,9 @@ async function runConfirm() {
 const confirmText = computed(() => {
   const c = confirm.value
   if (!c) return {}
+  if (c.kind === 'cancel') return { title: 'Hủy dự án?', message: 'Dự án sẽ bị hủy vì chưa nạp ký quỹ. Bạn không thể hoàn tác thao tác này.', btn: 'Hủy dự án', danger: true }
+  if (c.kind === 'submit') return { title: 'Báo hoàn thành?', message: 'Doanh nghiệp sẽ được yêu cầu kiểm tra và xác nhận. Khi họ xác nhận, tiền ký quỹ được chuyển vào ví của bạn.', btn: 'Báo hoàn thành', danger: false }
+  if (c.kind === 'release') return { title: 'Xác nhận và giải ngân?', message: `Số tiền ${money(project.value.agreedPrice)} đang giữ ký quỹ sẽ được chuyển vào ví Freelancer. Hãy chắc chắn bạn đã nhận đủ sản phẩm.`, btn: 'Xác nhận và giải ngân', danger: false }
   if (c.kind === 'close') return { title: 'Đóng dự án?', message: 'Dự án sẽ ngừng nhận ứng tuyển.', btn: 'Đóng dự án', danger: true }
   if (c.kind === 'reject') return { title: 'Từ chối ứng viên?', message: `Đơn của ${c.app.freelancer?.name || 'ứng viên'} sẽ bị từ chối.`, btn: 'Từ chối', danger: true }
   return {
@@ -126,8 +159,37 @@ onMounted(load)
           <p class="desc" style="margin: 0">{{ project.description }}</p>
         </section>
 
+        <!-- Tiến độ và ký quỹ (Doanh nghiệp chủ dự án và Freelancer được chọn) -->
+        <section v-if="showEscrow" class="card card-pad escrow">
+          <h3>Tiến độ và ký quỹ</h3>
+          <ProgressSteps :status="project.status" />
+
+          <template v-if="project.status === 'awaiting_deposit'">
+            <p v-if="isOwner" class="escrow-text">Nạp <b class="price">{{ money(project.agreedPrice) }}</b> vào ký quỹ để Freelancer bắt đầu. Tiền được hệ thống giữ cho đến khi bạn xác nhận hoàn thành.</p>
+            <p v-else class="escrow-text">Doanh nghiệp đang chuẩn bị nạp <b class="price">{{ money(project.agreedPrice) }}</b> vào ký quỹ. Bạn có thể bắt đầu khi dự án chuyển sang “Đang thực hiện”.</p>
+            <div v-if="isOwner" class="row-actions">
+              <button class="btn btn-primary" :disabled="busy" @click="payDeposit">{{ busy ? 'Đang chuyển sang VNPay…' : 'Thanh toán ký quỹ qua VNPay' }}</button>
+              <button class="btn btn-danger-ghost" :disabled="busy" @click="confirm = { kind: 'cancel' }">Hủy dự án</button>
+            </div>
+          </template>
+
+          <template v-else-if="project.status === 'in_progress'">
+            <p class="escrow-text">Ký quỹ <b class="price">{{ money(project.agreedPrice) }}</b> đã được giữ an toàn. {{ isChosen ? 'Khi hoàn thành công việc, hãy báo để doanh nghiệp kiểm tra.' : 'Freelancer đang thực hiện dự án.' }}</p>
+            <div v-if="isChosen" class="row-actions"><button class="btn btn-primary" @click="confirm = { kind: 'submit' }">Báo hoàn thành</button></div>
+          </template>
+
+          <template v-else-if="project.status === 'awaiting_confirmation'">
+            <p class="escrow-text">{{ isOwner ? 'Freelancer đã báo hoàn thành' : 'Bạn đã báo hoàn thành' }}{{ project.submittedAt ? ' ngày ' + dateVN(project.submittedAt) : '' }}. {{ isOwner ? 'Kiểm tra sản phẩm rồi xác nhận để giải ngân.' : 'Đang chờ doanh nghiệp xác nhận.' }}</p>
+            <div v-if="isOwner" class="row-actions"><button class="btn btn-primary" @click="confirm = { kind: 'release' }">Xác nhận và giải ngân</button></div>
+          </template>
+
+          <p v-else-if="project.status === 'completed'" class="escrow-text">Dự án đã hoàn thành{{ project.completedAt ? ' ngày ' + dateVN(project.completedAt) : '' }}. {{ isChosen ? 'Tiền đã được cộng vào ví của bạn.' : 'Tiền ký quỹ đã chuyển cho Freelancer.' }} <router-link to="/wallet">Xem ví</router-link></p>
+          <p v-else-if="project.status === 'cancelled'" class="escrow-text">Dự án đã bị hủy trước khi nạp ký quỹ.</p>
+          <p v-else-if="project.status === 'disputed'" class="escrow-text">Dự án đang có tranh chấp, tiền ký quỹ tiếp tục được giữ cho đến khi quản trị viên xử lý.</p>
+        </section>
+
         <!-- Freelancer -->
-        <section v-if="auth.isFreelancer" class="card card-pad">
+        <section v-if="auth.isFreelancer && !isChosen" class="card card-pad">
           <h3>Ứng tuyển</h3>
           <div v-if="project.myApplication" class="alert alert-info" style="margin: 0">
             Bạn đã ứng tuyển dự án này. Trạng thái: <StatusBadge :status="project.myApplication.status" kind="application" />
@@ -157,9 +219,6 @@ onMounted(load)
         <!-- Doanh nghiệp chủ dự án -->
         <section v-if="isOwner">
           <h2>Ứng viên ({{ applicantPage?.total ?? 0 }})</h2>
-          <div v-if="project.status === 'awaiting_deposit'" class="alert alert-ok">
-            Bạn đã chọn ứng viên. Bước tiếp theo là nạp tiền ký quỹ để dự án bắt đầu (tính năng được bổ sung ở giai đoạn thanh toán).
-          </div>
           <div v-if="!applicants.length" class="card empty" style="padding: 32px"><p style="margin: 0">Chưa có ai ứng tuyển.</p></div>
           <div v-else class="stack">
             <article v-for="a in applicants" :key="a.id" class="card applicant">

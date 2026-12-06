@@ -1,10 +1,15 @@
 <script setup>
-import { useRouter } from 'vue-router'
+import { ref, watch } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import { useAuth } from '../stores/auth'
 import logo from '../assets/logo-light.png'
 
 const auth = useAuth()
 const router = useRouter()
+const route = useRoute()
+// Trên điện thoại menu thu gọn sau nút ba gạch; tự đóng khi chuyển trang.
+const open = ref(false)
+watch(() => route.fullPath, () => { open.value = false })
 const roleLabel = { freelancer: 'Freelancer', employer: 'Doanh nghiệp', admin: 'Quản trị' }
 
 async function logout() {
@@ -14,18 +19,23 @@ async function logout() {
 </script>
 
 <template>
-  <header class="site-header">
+  <header class="site-header" :class="{ open }">
     <div class="container bar">
       <router-link class="brand" :to="auth.homePath()" aria-label="Freelance Connect">
         <img :src="logo" alt="Freelance Connect" />
       </router-link>
 
-      <nav class="nav" aria-label="Điều hướng chính">
+      <button class="nav-toggle" type="button" :aria-expanded="open" aria-controls="main-menu" aria-label="Mở menu" @click="open = !open">
+        <span></span><span></span><span></span>
+      </button>
+
+      <nav id="main-menu" class="nav" aria-label="Điều hướng chính">
         <template v-if="auth.isFreelancer">
           <router-link to="/">Việc làm</router-link>
           <router-link to="/applications">Đơn ứng tuyển</router-link>
           <router-link to="/profile">Hồ sơ của tôi</router-link>
           <router-link to="/saved">Đã lưu</router-link>
+          <router-link to="/wallet">Ví</router-link>
         </template>
         <template v-else-if="auth.isEmployer">
           <router-link to="/">Dự án</router-link>
@@ -33,6 +43,7 @@ async function logout() {
           <router-link to="/freelancers">Tìm Freelancer</router-link>
           <router-link to="/company">Hồ sơ công ty</router-link>
           <router-link to="/saved">Đã lưu</router-link>
+          <router-link to="/wallet">Ví</router-link>
         </template>
         <template v-else-if="auth.isAdmin">
           <router-link to="/admin/users">Người dùng</router-link>
