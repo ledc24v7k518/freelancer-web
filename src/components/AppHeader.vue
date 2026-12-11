@@ -1,15 +1,21 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { ref, watch, computed, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuth } from '../stores/auth'
+import { useChat } from '../stores/chat'
 import logo from '../assets/logo-light.png'
 
 const auth = useAuth()
+const chat = useChat()
 const router = useRouter()
 const route = useRoute()
 // Trên điện thoại menu thu gọn sau nút ba gạch; tự đóng khi chuyển trang.
 const open = ref(false)
 watch(() => route.fullPath, () => { open.value = false })
+// Chỉ Freelancer và doanh nghiệp có chat; bắt đầu hỏi số tin chưa đọc khi đăng nhập, dừng khi đăng xuất.
+const canChat = computed(() => auth.isFreelancer || auth.isEmployer)
+watch(canChat, (on) => (on ? chat.start() : chat.stop()), { immediate: true })
+onUnmounted(() => chat.stop())
 const roleLabel = { freelancer: 'Freelancer', employer: 'Doanh nghiệp', admin: 'Quản trị' }
 
 async function logout() {
@@ -36,6 +42,7 @@ async function logout() {
           <router-link to="/profile">Hồ sơ của tôi</router-link>
           <router-link to="/saved">Đã lưu</router-link>
           <router-link to="/wallet">Ví</router-link>
+          <router-link to="/messages" class="nav-msg">Tin nhắn<span v-if="chat.unread" class="badge-count" :aria-label="chat.unread + ' tin chưa đọc'">{{ chat.unread > 99 ? '99+' : chat.unread }}</span></router-link>
         </template>
         <template v-else-if="auth.isEmployer">
           <router-link to="/">Dự án</router-link>
@@ -44,11 +51,7 @@ async function logout() {
           <router-link to="/company">Hồ sơ công ty</router-link>
           <router-link to="/saved">Đã lưu</router-link>
           <router-link to="/wallet">Ví</router-link>
-        </template>
-        <template v-else-if="auth.isAdmin">
-          <router-link to="/admin/users">Người dùng</router-link>
-          <router-link to="/admin/categories">Danh mục</router-link>
-          <router-link to="/admin/projects">Dự án</router-link>
+          <router-link to="/messages" class="nav-msg">Tin nhắn<span v-if="chat.unread" class="badge-count" :aria-label="chat.unread + ' tin chưa đọc'">{{ chat.unread > 99 ? '99+' : chat.unread }}</span></router-link>
         </template>
       </nav>
 

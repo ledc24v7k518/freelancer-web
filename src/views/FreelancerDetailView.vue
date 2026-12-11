@@ -1,14 +1,28 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
 import { useAuth } from '../stores/auth'
+import { useToast } from '../stores/toast'
+import ReviewList from '../components/ReviewList.vue'
 import Avatar from '../components/Avatar.vue'
 import RatingStars from '../components/RatingStars.vue'
 import SaveButton from '../components/SaveButton.vue'
 
 const route = useRoute()
 const auth = useAuth()
+const router = useRouter()
+const toast = useToast()
+const canChat = computed(() => p.value && !isMine.value && (auth.isEmployer || auth.isFreelancer) && auth.role !== p.value.role)
+
+async function startChat() {
+  try {
+    const res = await api('/api/conversations', { method: 'POST', body: { userId: p.value.id } })
+    router.push(`/messages/${res.conversation.id}`)
+  } catch (e) {
+    toast.error(e.message)
+  }
+}
 const p = ref(null)
 const loading = ref(true)
 const error = ref('')
@@ -43,6 +57,7 @@ const isImage = (f) => f.mime && f.mime.startsWith('image/')
           </div>
         </div>
         <div class="actions">
+          <button v-if="canChat" class="btn btn-dark" @click="startChat">Nhắn tin</button>
           <router-link v-if="isMine" to="/profile" class="btn btn-primary">Sửa hồ sơ</router-link>
           <SaveButton v-else-if="auth.isEmployer" v-model:saved-id="p.savedId" :user-id="p.id" />
         </div>
@@ -81,6 +96,8 @@ const isImage = (f) => f.mime && f.mime.startsWith('image/')
             </div>
           </article>
         </section>
+
+        <ReviewList :user-id="p.id" />
       </div>
 
       <aside>

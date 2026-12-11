@@ -9,6 +9,8 @@ import StatusBadge from '../components/StatusBadge.vue'
 import ConfirmModal from '../components/ConfirmModal.vue'
 import Pagination from '../components/Pagination.vue'
 import ProgressSteps from '../components/ProgressSteps.vue'
+import ReviewPanel from '../components/ReviewPanel.vue'
+import DisputeModal from '../components/DisputeModal.vue'
 
 const auth = useAuth()
 const route = useRoute()
@@ -34,6 +36,45 @@ const isChosen = computed(() => auth.isFreelancer && project.value && project.va
 const showEscrow = computed(() => (isOwner.value || isChosen.value)
   && ['awaiting_deposit', 'in_progress', 'awaiting_confirmation', 'disputed', 'completed', 'cancelled'].includes(project.value?.status)
   && project.value?.freelancerId)
+const isParticipant = computed(() => isOwner.value || isChosen.value)
+
+// Tuần 7: tranh chấp và chat
+const dispute = ref(null)
+const disputeOpen = ref(false)
+const disputeError = ref('')
+const canDispute = computed(() => isParticipant.value && ['in_progress', 'awaiting_confirmation'].includes(project.value?.status))
+const chatTargetId = computed(() => (isOwner.value ? project.value?.freelancerId : isChosen.value ? project.value?.employerId : null))
+
+async function loadDispute() {
+  dispute.value = null
+  if (!isParticipant.value || !['disputed', 'completed', 'cancelled'].includes(project.value.status)) return
+  try { dispute.value = (await api(`/api/projects/${project.value.id}/dispute`)).dispute } catch { /* chưa có tranh chấp */ }
+}
+
+async function openDispute(reason) {
+  disputeError.value = ''
+  busy.value = true
+  try {
+    await api(`/api/projects/${project.value.id}/dispute`, { method: 'POST', body: { reason } })
+    toast.success('Đã mở tranh chấp, quản trị viên sẽ xem xét')
+    disputeOpen.value = false
+    await load()
+  } catch (e) {
+    disputeError.value = e.message
+  } finally {
+    busy.value = false
+  }
+}
+
+async function startChat() {
+  try {
+    const res = await api('/api/conversations', { method: 'POST', body: { userId: chatTargetId.value } })
+    router.push(`/messages/${res.conversation.id}`)
+  } catch (e) {
+    toast.error(e.message)
+  }
+}
+
 const canApply = computed(() => auth.isFreelancer && project.value?.status === 'open' && !project.value.myApplication)
 
 async function load() {
@@ -41,6 +82,7 @@ async function load() {
   try {
     project.value = await api(`/api/projects/${id.value}`)
     if (auth.isEmployer) await loadApplicants(1)
+    await loadDispute()
   } catch (e) {
     notFoundMsg.value = e.message
     error.value = e.message
@@ -146,6 +188,7 @@ onMounted(load)
         <h1 style="margin-top: 8px">{{ project.title }}</h1>
         <div class="meta"><StatusBadge :status="project.status" /><span>Đăng ngày {{ dateVN(project.createdAt) }}</span></div>
       </div>
+      <div v-if="chatTargetId" class="row-actions"><button class="btn btn-ghost" @click="startChat">Nhắn tin cho {{ isOwner ? 'Freelancer' : 'doanh nghiệp' }}</button></div>
       <div v-if="isOwner && project.status === 'open'" class="row-actions">
         <router-link :to="`/projects/${project.id}/edit`" class="btn btn-ghost">Sửa</router-link>
         <button class="btn btn-danger-ghost" @click="confirm = { kind: 'close' }">Đóng dự án</button>
@@ -175,18 +218,34 @@ onMounted(load)
 
           <template v-else-if="project.status === 'in_progress'">
             <p class="escrow-text">Ký quỹ <b class="price">{{ money(project.agreedPrice) }}</b> đã được giữ an toàn. {{ isChosen ? 'Khi hoàn thành công việc, hãy báo để doanh nghiệp kiểm tra.' : 'Freelancer đang thực hiện dự án.' }}</p>
-            <div v-if="isChosen" class="row-actions"><button class="btn btn-primary" @click="confirm = { kind: 'submit' }">Báo hoàn thành</button></div>
+            <div class="row-actions">
+              <button v-if="isChosen" class="btn btn-primary" @click="confirm = { kind: 'submit' }">Báo hoàn thành</button>
+              <button class="btn btn-danger-ghost" @click="disputeError = ''; disputeOpen = true">Mở tranh chấp</button>
+            </div>
           </template>
 
           <template v-else-if="project.status === 'awaiting_confirmation'">
             <p class="escrow-text">{{ isOwner ? 'Freelancer đã báo hoàn thành' : 'Bạn đã báo hoàn thành' }}{{ project.submittedAt ? ' ngày ' + dateVN(project.submittedAt) : '' }}. {{ isOwner ? 'Kiểm tra sản phẩm rồi xác nhận để giải ngân.' : 'Đang chờ doanh nghiệp xác nhận.' }}</p>
-            <div v-if="isOwner" class="row-actions"><button class="btn btn-primary" @click="confirm = { kind: 'release' }">Xác nhận và giải ngân</button></div>
+            <p v-if="project.autoReleaseAt" class="hint" style="margin: 0 0 12px">Nếu doanh nghiệp không xác nhận hay khiếu nại, hệ thống tự giải ngân vào {{ dateVN(project.autoReleaseAt) }}.</p>
+            <div class="row-actions">
+              <button v-if="isOwner" class="btn btn-primary" @click="confirm = { kind: 'release' }">Xác nhận và giải ngân</button>
+              <button class="btn btn-danger-ghost" @click="disputeError = ''; disputeOpen = true">Mở tranh chấp</button>
+            </div>
           </template>
 
           <p v-else-if="project.status === 'completed'" class="escrow-text">Dự án đã hoàn thành{{ project.completedAt ? ' ngày ' + dateVN(project.completedAt) : '' }}. {{ isChosen ? 'Tiền đã được cộng vào ví của bạn.' : 'Tiền ký quỹ đã chuyển cho Freelancer.' }} <router-link to="/wallet">Xem ví</router-link></p>
-          <p v-else-if="project.status === 'cancelled'" class="escrow-text">Dự án đã bị hủy trước khi nạp ký quỹ.</p>
+          <p v-else-if="project.status === 'cancelled'" class="escrow-text">{{ dispute?.resolution === 'refund' ? 'Dự án đã bị hủy theo quyết định tranh chấp, tiền ký quỹ được hoàn về ví doanh nghiệp.' : 'Dự án đã bị hủy trước khi nạp ký quỹ.' }}</p>
           <p v-else-if="project.status === 'disputed'" class="escrow-text">Dự án đang có tranh chấp, tiền ký quỹ tiếp tục được giữ cho đến khi quản trị viên xử lý.</p>
+
+          <div v-if="dispute" class="dispute-box">
+            <b>Tranh chấp {{ dispute.status === 'open' ? 'đang chờ xử lý' : 'đã giải quyết' }}</b>
+            <small class="hint">Mở bởi {{ dispute.openedBy?.id === auth.user.id ? 'bạn' : dispute.openedBy?.name }} ngày {{ dateVN(dispute.createdAt) }}</small>
+            <p class="dispute-reason">{{ dispute.reason }}</p>
+            <p v-if="dispute.status === 'resolved'" style="margin: 0">Quyết định: <b>{{ dispute.resolution === 'release' ? 'giải ngân cho Freelancer' : 'hoàn tiền cho doanh nghiệp' }}</b>.<span v-if="dispute.adminNote"> Ghi chú của quản trị viên: {{ dispute.adminNote }}</span></p>
+          </div>
         </section>
+
+        <ReviewPanel v-if="isParticipant && project.status === 'completed'" :project-id="project.id" :me-id="auth.user.id" />
 
         <!-- Freelancer -->
         <section v-if="auth.isFreelancer && !isChosen" class="card card-pad">
@@ -253,5 +312,6 @@ onMounted(load)
     </div>
   </template>
 
+  <DisputeModal v-if="disputeOpen" :busy="busy" :error="disputeError" @submit="openDispute" @cancel="disputeOpen = false" />
   <ConfirmModal v-if="confirm" :title="confirmText.title" :message="confirmText.message" :confirm-text="confirmText.btn" :danger="confirmText.danger" :busy="busy" @confirm="runConfirm" @cancel="confirm = null" />
 </template>

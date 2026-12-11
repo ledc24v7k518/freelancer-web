@@ -22,7 +22,7 @@ export const useAuth = defineStore('auth', {
       })
     },
     homePath() {
-      return this.isAdmin ? '/admin/users' : '/'
+      return this.isAdmin ? '/admin' : '/'
     },
     // Khôi phục phiên khi mở lại trang
     async init() {

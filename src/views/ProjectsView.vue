@@ -91,7 +91,7 @@ onMounted(async () => {
   </div>
 
   <div v-else class="project-list">
-    <router-link v-for="p in items" :key="p.id" :to="`/projects/${p.id}`" class="card project-card">
+    <router-link v-for="p in items" :key="p.id" :to="`${auth.isAdmin ? '/admin' : ''}/projects/${p.id}`" class="card project-card">
       <div style="display: flex; justify-content: space-between; gap: 12px; align-items: flex-start">
         <h3>{{ p.title }}</h3>
         <span v-if="p.category" class="chip">{{ p.category.name }}</span>
