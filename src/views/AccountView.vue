@@ -17,6 +17,26 @@ const error = ref('')
 const confirm = ref(null)
 const busy = ref(false)
 
+const pw = ref({ current: '', next: '', again: '' })
+const pwBusy = ref(false)
+const pwError = ref('')
+
+async function changePassword() {
+  pwError.value = ''
+  if (pw.value.next !== pw.value.again) { pwError.value = 'Mật khẩu nhập lại không khớp'; return }
+  pwBusy.value = true
+  try {
+    const res = await api('/api/auth/password', { method: 'PUT', body: { currentPassword: pw.value.current, newPassword: pw.value.next } })
+    toast.success(res.message)
+    hasPassword.value = true
+    pw.value = { current: '', next: '', again: '' }
+  } catch (e) {
+    pwError.value = e.message
+  } finally {
+    pwBusy.value = false
+  }
+}
+
 async function load() {
   try {
     const res = await api('/api/auth/social-accounts')
@@ -99,6 +119,19 @@ async function unlink() {
         </div>
         <button class="btn btn-ghost" :disabled="busy" @click="link">+ Liên kết thêm tài khoản Google</button>
       </template>
+    </section>
+
+    <section class="card card-pad">
+      <h3>{{ hasPassword ? 'Đổi mật khẩu' : 'Thiết lập mật khẩu' }}</h3>
+      <p v-if="!hasPassword" style="color: var(--muted)">Tài khoản của bạn hiện chỉ đăng nhập bằng Google. Đặt mật khẩu để có thêm một cách đăng nhập.</p>
+      <form class="stack" @submit.prevent="changePassword">
+        <div v-if="pwError" class="alert alert-err">{{ pwError }}</div>
+        <div v-if="hasPassword" class="field"><label for="pw-current">Mật khẩu hiện tại</label><input id="pw-current" v-model="pw.current" class="input" type="password" autocomplete="current-password" required /></div>
+        <div class="field"><label for="pw-new">Mật khẩu mới (6 đến 72 ký tự)</label><input id="pw-new" v-model="pw.next" class="input" type="password" autocomplete="new-password" minlength="6" maxlength="72" required /></div>
+        <div class="field"><label for="pw-again">Nhập lại mật khẩu mới</label><input id="pw-again" v-model="pw.again" class="input" type="password" autocomplete="new-password" required /></div>
+        <div><button class="btn btn-primary" :disabled="pwBusy">{{ hasPassword ? 'Đổi mật khẩu' : 'Thiết lập mật khẩu' }}</button></div>
+        <p style="color: var(--muted); font-size: .85rem; margin: 0">Sau khi đổi, các thiết bị khác đang đăng nhập sẽ bị đăng xuất.</p>
+      </form>
     </section>
   </div>
 
