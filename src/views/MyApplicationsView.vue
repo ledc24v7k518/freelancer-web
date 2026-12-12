@@ -1,10 +1,15 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { api } from '../api'
+import { useToast } from '../stores/toast'
+import ConfirmModal from '../components/ConfirmModal.vue'
 import { money, dateVN } from '../format'
 import StatusBadge from '../components/StatusBadge.vue'
 import Pagination from '../components/Pagination.vue'
 
+const toast = useToast()
+const withdrawing = ref(null)
+const busy = ref(false)
 const items = ref([])
 const pagination = ref(null)
 const loading = ref(true)
@@ -23,6 +28,21 @@ async function load(page = 1) {
     loading.value = false
   }
 }
+async function withdraw() {
+  busy.value = true
+  try {
+    await api(`/api/applications/${withdrawing.value.id}/withdraw`, { method: 'PATCH' })
+    toast.success('Đã rút đơn ứng tuyển')
+    withdrawing.value = null
+    await load(pagination.value?.page || 1)
+  } catch (e) {
+    toast.error(e.message)
+    withdrawing.value = null
+  } finally {
+    busy.value = false
+  }
+}
+
 onMounted(() => load())
 </script>
 
@@ -44,7 +64,7 @@ onMounted(() => load())
   </div>
   <div v-else class="card table-wrap">
     <table class="tbl">
-      <thead><tr><th>Dự án</th><th>Doanh nghiệp</th><th class="num">Giá đề xuất</th><th>Ngày gửi</th><th>Trạng thái</th></tr></thead>
+      <thead><tr><th>Dự án</th><th>Doanh nghiệp</th><th class="num">Giá đề xuất</th><th>Ngày gửi</th><th>Trạng thái</th><th></th></tr></thead>
       <tbody>
         <tr v-for="a in items" :key="a.id">
           <td><router-link :to="`/projects/${a.projectId}`"><b>{{ a.project?.title }}</b></router-link></td>
@@ -52,9 +72,11 @@ onMounted(() => load())
           <td class="num price">{{ money(a.price) }}</td>
           <td>{{ dateVN(a.appliedAt) }}</td>
           <td><StatusBadge :status="a.status" kind="application" /></td>
+          <td><button v-if="a.status === 'pending'" class="btn btn-danger-ghost btn-sm" @click="withdrawing = a">Rút đơn</button></td>
         </tr>
       </tbody>
     </table>
   </div>
   <Pagination :pagination="pagination" @change="load" />
+  <ConfirmModal v-if="withdrawing" title="Rút đơn ứng tuyển?" message="Đơn sẽ chuyển sang “Đã rút” và bạn không thể ứng tuyển lại dự án này." confirm-text="Rút đơn" danger :busy="busy" @confirm="withdraw" @cancel="withdrawing = null" />
 </template>

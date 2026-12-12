@@ -14,6 +14,8 @@ const items = ref([])
 const pagination = ref(null)
 const loading = ref(true)
 const error = ref('')
+const editing = ref(null)
+const draft = ref('')
 const heading = computed(() => (auth.isEmployer ? 'Freelancer đã lưu' : 'Doanh nghiệp đã lưu'))
 
 async function load(page = 1) {
@@ -32,6 +34,16 @@ async function remove(s) {
     await api(`/api/saved-profiles/${s.id}`, { method: 'DELETE' })
     toast.success('Đã bỏ lưu hồ sơ')
     await load(items.value.length === 1 && pagination.value.page > 1 ? pagination.value.page - 1 : pagination.value.page)
+  } catch (e) { toast.error(e.message) }
+}
+
+function edit(s) { editing.value = s.id; draft.value = s.note || '' }
+async function saveNote(s) {
+  try {
+    const res = await api(`/api/saved-profiles/${s.id}`, { method: 'PUT', body: { note: draft.value } })
+    s.note = res.saved.note
+    editing.value = null
+    toast.success('Đã cập nhật ghi chú')
   } catch (e) { toast.error(e.message) }
 }
 
@@ -61,10 +73,16 @@ const link = (t) => (t.role === 'freelancer' ? `/freelancers/${t.id}` : `/compan
       <div class="body">
         <h3><router-link :to="link(s.target)">{{ s.target.role === 'freelancer' ? s.target.name : s.target.companyName }}</router-link></h3>
         <p class="headline">{{ s.target.role === 'freelancer' ? (s.target.headline || 'Freelancer') : (s.target.industry || 'Doanh nghiệp') }}</p>
-        <div class="meta"><span>Đã lưu {{ dateVN(s.savedAt) }}</span><span v-if="s.note">Ghi chú: {{ s.note }}</span></div>
+        <div class="meta"><span>Đã lưu {{ dateVN(s.savedAt) }}</span><span v-if="s.note && editing !== s.id">Ghi chú: {{ s.note }}</span></div>
+        <form v-if="editing === s.id" class="note-edit" @submit.prevent="saveNote(s)">
+          <input v-model="draft" class="input" maxlength="500" placeholder="Ghi chú (tối đa 500 ký tự)" aria-label="Ghi chú" />
+          <button class="btn btn-primary btn-sm">Lưu</button>
+          <button type="button" class="btn btn-ghost btn-sm" @click="editing = null">Hủy</button>
+        </form>
       </div>
       <div class="side">
         <RatingStars :avg="s.target.ratingAvg" :count="s.target.ratingCount" />
+        <button class="btn btn-ghost btn-sm" @click="edit(s)">{{ s.note ? 'Sửa ghi chú' : 'Thêm ghi chú' }}</button>
         <button class="btn btn-danger-ghost btn-sm" @click="remove(s)">Bỏ lưu</button>
       </div>
     </article>

@@ -144,9 +144,16 @@ async function runConfirm() {
       await load()
       return
     }
-    if (c.kind === 'close') await api(`/api/projects/${project.value.id}/close`, { method: 'PATCH' })
+    if (c.kind === 'delete') {
+      await api(`/api/projects/${project.value.id}`, { method: 'DELETE' })
+      toast.success('Đã xóa dự án')
+      confirm.value = null
+      router.replace('/')
+      return
+    }
+    if (c.kind === 'close' || c.kind === 'reopen') await api(`/api/projects/${project.value.id}/${c.kind}`, { method: 'PATCH' })
     else await api(`/api/applications/${c.app.id}/${c.kind}`, { method: 'PATCH' })
-    toast.success(c.kind === 'accept' ? 'Đã chấp nhận ứng viên' : c.kind === 'reject' ? 'Đã từ chối ứng viên' : 'Đã đóng dự án')
+    toast.success(c.kind === 'accept' ? 'Đã chấp nhận ứng viên' : c.kind === 'reject' ? 'Đã từ chối ứng viên' : c.kind === 'reopen' ? 'Đã mở lại dự án' : 'Đã đóng dự án')
     confirm.value = null
     await load()
   } catch (e) {
@@ -164,6 +171,8 @@ const confirmText = computed(() => {
   if (c.kind === 'submit') return { title: 'Báo hoàn thành?', message: 'Doanh nghiệp sẽ được yêu cầu kiểm tra và xác nhận. Khi họ xác nhận, tiền ký quỹ được chuyển vào ví của bạn.', btn: 'Báo hoàn thành', danger: false }
   if (c.kind === 'release') return { title: 'Xác nhận và giải ngân?', message: `Số tiền ${money(project.value.agreedPrice)} đang giữ ký quỹ sẽ được chuyển vào ví Freelancer. Hãy chắc chắn bạn đã nhận đủ sản phẩm.`, btn: 'Xác nhận và giải ngân', danger: false }
   if (c.kind === 'close') return { title: 'Đóng dự án?', message: 'Dự án sẽ ngừng nhận ứng tuyển.', btn: 'Đóng dự án', danger: true }
+  if (c.kind === 'reopen') return { title: 'Mở lại dự án?', message: 'Dự án sẽ nhận ứng tuyển trở lại.', btn: 'Mở lại', danger: false }
+  if (c.kind === 'delete') return { title: 'Xóa dự án?', message: 'Dự án và các đơn ứng tuyển của nó sẽ bị xóa vĩnh viễn, không thể hoàn tác.', btn: 'Xóa dự án', danger: true }
   if (c.kind === 'reject') return { title: 'Từ chối ứng viên?', message: `Đơn của ${c.app.freelancer?.name || 'ứng viên'} sẽ bị từ chối.`, btn: 'Từ chối', danger: true }
   return {
     title: 'Chấp nhận ứng viên?',
@@ -192,6 +201,11 @@ onMounted(load)
       <div v-if="isOwner && project.status === 'open'" class="row-actions">
         <router-link :to="`/projects/${project.id}/edit`" class="btn btn-ghost">Sửa</router-link>
         <button class="btn btn-danger-ghost" @click="confirm = { kind: 'close' }">Đóng dự án</button>
+        <button class="btn btn-danger-ghost" @click="confirm = { kind: 'delete' }">Xóa</button>
+      </div>
+      <div v-else-if="isOwner && project.status === 'closed'" class="row-actions">
+        <button class="btn btn-ghost" @click="confirm = { kind: 'reopen' }">Mở lại</button>
+        <button class="btn btn-danger-ghost" @click="confirm = { kind: 'delete' }">Xóa</button>
       </div>
     </div>
 

@@ -19,6 +19,8 @@ const error = ref('')
 const q = ref('')
 const categoryId = ref('')
 const status = ref('')
+const minBudget = ref('')
+const maxBudget = ref('')
 const page = ref(1)
 
 const STATUSES = [
@@ -36,7 +38,7 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    const res = await api('/api/projects', { query: { q: q.value.trim(), categoryId: categoryId.value, status: auth.isFreelancer ? '' : status.value, page: page.value } })
+    const res = await api('/api/projects', { query: { q: q.value.trim(), categoryId: categoryId.value, status: auth.isFreelancer ? '' : status.value, minBudget: minBudget.value, maxBudget: maxBudget.value, page: page.value } })
     items.value = res.data
     pagination.value = res.pagination
   } catch (e) {
@@ -77,6 +79,8 @@ onMounted(async () => {
       <option value="">Mọi trạng thái</option>
       <option v-for="s in STATUSES" :key="s[0]" :value="s[0]">{{ s[1] }}</option>
     </select>
+    <input v-model="minBudget" class="input input-budget" type="number" min="0" step="100000" placeholder="Ngân sách từ" aria-label="Ngân sách tối thiểu" />
+    <input v-model="maxBudget" class="input input-budget" type="number" min="0" step="100000" placeholder="đến" aria-label="Ngân sách tối đa" />
     <button class="btn btn-dark">Tìm</button>
   </form>
 

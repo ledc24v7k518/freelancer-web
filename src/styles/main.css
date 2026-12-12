@@ -415,3 +415,8 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: .9rem; }
   .admin-inner { padding: 24px 16px 56px; }
   .admin-cols { grid-template-columns: 1fr; }
 }
+
+/* Tuần 8: lọc ngân sách, sửa ghi chú hồ sơ đã lưu */
+.toolbar .input-budget { max-width: 150px; }
+.note-edit { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+.note-edit .input { flex: 1 1 220px; min-width: 0; }
